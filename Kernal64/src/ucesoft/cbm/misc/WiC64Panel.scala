@@ -33,6 +33,7 @@ class WiC64Panel(frame:JFrame,pref:Preferences) extends JPanel with WiC64.WiC64L
     combo
   }
   private val newFirmwareLabel = new JLabel(" ! ")
+  private val firmwareCombo = new JComboBox[String](Array("Firmware 2.x","Firmware 1.x (legacy)","Firmware 4.x"))
   private val textPane = new JTextPane()
   private final val COLS = 25
   private var regular,large : Style = _
@@ -83,10 +84,16 @@ class WiC64Panel(frame:JFrame,pref:Preferences) extends JPanel with WiC64.WiC64L
   def setNetwork(n:String): Unit = {
     import scala.jdk.CollectionConverters._
     val nw = NetworkInterface.getNetworkInterfaces.asScala.toArray
-    nw.zipWithIndex.find(z =>
+    def usable(ni:NetworkInterface): Boolean = try {
+      ni.isUp && !ni.isLoopback && ni.getInetAddresses.asScala.exists(_.isInstanceOf[java.net.Inet4Address])
+    } catch { case _:Exception => false }
+    val byName = nw.zipWithIndex.filter(z =>
       if (n.isEmpty) z._1.getName.startsWith("wlan") || z._1.getInetAddresses.asScala.map(_.getHostAddress).exists(_.startsWith("192.168."))
       else z._1.getName.startsWith(n)
-    ) match {
+    )
+    // prefer interfaces that are up and have an IPv4 address
+    val candidate = byName.find(z => usable(z._1)).orElse(if (n.isEmpty) nw.zipWithIndex.find(z => usable(z._1)) else None).orElse(byName.headOption)
+    candidate match {
       case None =>
         WiC64.setNetworkInterface(nw(0))
       case Some((n,i)) =>
@@ -133,6 +140,18 @@ class WiC64Panel(frame:JFrame,pref:Preferences) extends JPanel with WiC64.WiC64L
     val resetButton = new JButton("Reset")
     resetButton.addActionListener(_ => WiC64.resetWiC64())
 
+    firmwareCombo.setSelectedIndex(comboIndexOf(WiC64.getFirmware))
+    firmwareCombo.setToolTipText("<html>4.x: KiWi's rewrite (legacy, standard and extended protocols, network games not emulated)<br>2.x: WiC64-Team firmware (legacy, standard and extended protocols)<br>1.x: original firmware (legacy protocol only)</html>")
+    firmwareCombo.addActionListener(_ => {
+      val fw = firmwareOfComboIndex(firmwareCombo.getSelectedIndex)
+      WiC64.setFirmware(fw)
+      pref.updateWithoutNotify(Preferences.PREF_WIC64_FIRMWARE,fw.toString)
+      update()
+    })
+    pref.add(Preferences.PREF_WIC64_FIRMWARE,"Sets the WiC64 firmware version: 1 = legacy, 2 = WiC64-Team, 4 = KiWi","2",Set("1","2","4")) { fw =>
+      setFirmware(fw)
+    }
+
     setLayout(new BorderLayout())
     val northPanel = new JPanel(new BorderLayout())
     var northDummyPanel = new JPanel(new FlowLayout(FlowLayout.LEFT))
@@ -140,6 +159,7 @@ class WiC64Panel(frame:JFrame,pref:Preferences) extends JPanel with WiC64.WiC64L
     northDummyPanel.add(enabledCheck)
     northDummyPanel.add(updateCmd)
     northDummyPanel.add(resetButton)
+    northDummyPanel.add(firmwareCombo)
     northDummyPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT))
     northPanel.add("East",northDummyPanel)
     northDummyPanel.add(newFirmwareLabel)
@@ -159,6 +179,29 @@ class WiC64Panel(frame:JFrame,pref:Preferences) extends JPanel with WiC64.WiC64L
     add("Center",textPane)
     add("North",northPanel)
     add("South",southPanel)
+    update()
+  }
+
+  // combo order: 2.x, 1.x, 4.x (the first two keep the original positions)
+  private def comboIndexOf(fw:Int): Int = fw match {
+    case WiC64.FIRMWARE_1 => 1
+    case WiC64.FIRMWARE_4 => 2
+    case _ => 0
+  }
+  private def firmwareOfComboIndex(index:Int): Int = index match {
+    case 1 => WiC64.FIRMWARE_1
+    case 2 => WiC64.FIRMWARE_4
+    case _ => WiC64.FIRMWARE_2
+  }
+
+  def setFirmware(fw:String): Unit = {
+    val firmware = fw.trim match {
+      case "1" => WiC64.FIRMWARE_1
+      case "4" => WiC64.FIRMWARE_4
+      case _ => WiC64.FIRMWARE_2
+    }
+    WiC64.setFirmware(firmware)
+    firmwareCombo.setSelectedIndex(comboIndexOf(firmware))
     update()
   }
 

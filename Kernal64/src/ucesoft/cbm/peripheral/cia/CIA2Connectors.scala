@@ -56,6 +56,14 @@ object CIA2Connectors {
   
   class PortBConnector(rs232:RS232) extends Connector {
     val componentID = "CIA2 Port B Connector"
+    // true while DDRB is written: the latch is output again but PC2 is not asserted (PC2 pulses only on PRB access)
+    private[this] var ddrChanging = false
+
+    override def ddr_=(dir:Int): Unit = {
+      ddrChanging = true
+      try super.ddr_=(dir) finally ddrChanging = false
+    }
+
     final def read: Int = {
       if (WiC64.enabled) WiC64.read()
       else if (ParallelCable.enabled) {
@@ -65,7 +73,7 @@ object CIA2Connectors {
       else if (rs232.isEnabled) rs232.getOthers else (latch | ~ddr) & 0xFF
     }
     final protected def performWrite(data:Int) : Unit = {
-      if (WiC64.enabled) {
+      if (WiC64.enabled && !ddrChanging) {
         WiC64.write(data)
       }
       if (ParallelCable.enabled) {

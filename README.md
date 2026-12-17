@@ -171,6 +171,10 @@ Wiki pages are available here: https://github.com/abbruzze/kernal64/wiki
 ## What's new history
 <p id="wn-latest"></p>
 
+### What's new 1.9.1 (Dec 17th 2026)
+- Added support for WiC64 version 2.x
+- Added partial support for WiC64 4.x
+
 ### What's new 1.9.0 (Oct 15th 2026)
 - Added MCP (Model Context Protocol) server to expose the running emulator to an AI agent 
 - see [MCP.md](https://github.com/abbruzze/kernal64/blob/master/MCP.md)

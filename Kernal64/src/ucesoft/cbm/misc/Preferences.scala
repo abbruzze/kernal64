@@ -67,6 +67,7 @@ object Preferences {
   val PREF_SCPUJIFFYDOSENABLED= "scpu-jiffydos-enabled"
   val PREF_WIC64_NETWORK      = "wic64-network-name"
   val PREF_WIC64_ENABLED      = "wic64-enabled"
+  val PREF_WIC64_FIRMWARE     = "wic64-firmware"
   val PREF_MOUSE_DELAY_MILLIS = "mouse-delay-millis"
   val PREF_IEEE488_ROM        = "ieee488rom"
   val PREF_ASCIIDIN_ENABLED   = "capslock-as-asciidin"

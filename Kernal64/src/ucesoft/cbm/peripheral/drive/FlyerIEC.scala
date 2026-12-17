@@ -58,10 +58,10 @@ class FlyerIEC(bus: IECBus,attachDrive: (File) => Unit) extends AbstractDrive(bu
     }
     
     private def fromPetASCII(s:String) : String = {
-      s map { c => 
-        if (c >= 65 && c <= 90) c.toLower
+      s map { c =>
+        if (c >= 65 && c <= 90) c.toLower         // PETSCII 'A'-'Z' (unshifted, lower/upper mode) -> ascii 'a'-'z'
         else
-        if (c >= 129 && c <= 154) c.toUpper
+        if (c >= 193 && c <= 218) (c - 128).toChar // PETSCII shifted letters -> ascii 'A'-'Z'
         else c
       }
     }
@@ -130,8 +130,9 @@ class FlyerIEC(bus: IECBus,attachDrive: (File) => Unit) extends AbstractDrive(bu
       Log.info(s"Flyer: http connecting to $httpUrl ...")
       try {
         val urlAndDisk = httpUrl.split(",")
-        val url = new URL(s"http://${urlAndDisk(0)}")
+        val url = new URL(s"https://${urlAndDisk(0)}")
         val conn = url.openConnection.asInstanceOf[HttpURLConnection]
+        conn.setInstanceFollowRedirects(true);
         //conn.connect        
         if (channel == 0) {
           conn.connect()

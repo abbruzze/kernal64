@@ -1,7 +1,7 @@
 
 name := "kernal64"
 
-version := "1.9.0"
+version := "1.9.1"
 
 scalaVersion := "2.13.18"
 
@@ -20,9 +20,11 @@ libraryDependencies += "org.scala-lang.modules" %% "scala-parser-combinators" % 
 libraryDependencies += "commons-net" % "commons-net" % "3.12.0"
 libraryDependencies += "com.formdev" % "flatlaf" % "3.7.2"
 libraryDependencies += "com.lihaoyi" %% "cask" % "0.11.3"
+libraryDependencies += "org.scalameta" %% "munit" % "1.0.0" % Test
 
 Compile / scalaSource := baseDirectory.value / "src"
 Compile / resourceDirectory := baseDirectory.value / "resources"
+Test / scalaSource := baseDirectory.value / "test"
 // Generate sources for Version and CPU65816.scala
 Compile / sourceGenerators += Def.task {
 	import scala.sys.process._

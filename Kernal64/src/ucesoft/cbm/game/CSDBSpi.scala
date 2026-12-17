@@ -1,6 +1,7 @@
 package ucesoft.cbm.game
 
-import org.jsoup.Jsoup
+import org.jsoup.{HttpStatusException, Jsoup}
+import org.jsoup.nodes.Document
 
 import java.awt.Dimension
 import java.net.URL
@@ -65,7 +66,23 @@ class CSDBSpi extends GameProvider {
                 var downLink = ""
 
                 Some(Future {
-                  val game = Jsoup.parse(new URL(s"https://csdb.dk/$link"), 20000)
+                  var game : Document = null
+                  var attempts = 0
+                  var sleep = 1000
+                  var keepTrying = true
+                  while (keepTrying && attempts < 5) {
+                    try {
+                      game = Jsoup.parse(new URL(s"https://csdb.dk/$link"), 20000)
+                      keepTrying = false
+                    }
+                    catch {
+                      case hs:HttpStatusException if hs.getStatusCode == 429 =>
+                        attempts += 1
+                        sleep *= 2
+                        Thread.sleep(sleep)
+                        println(s"Go status 429, retrying and sleeping $sleep...")
+                    }
+                  }
                   try {
                     val img = game.select(s"""img[alt=\"$title\"]""")
                     if (img.size() > 0) {
